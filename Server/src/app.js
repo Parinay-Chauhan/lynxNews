@@ -18,7 +18,7 @@ app.use(cookieParser());
 //  ------------------- import routes ----------------------
 
 import userRouter from "./routes/user.route.js"
-import { ErrorHandler } from "./middleware/Error.middleware.js";
+import { ErrorHandler } from "./middlewares/Error.middleware.js";
 
 
 
