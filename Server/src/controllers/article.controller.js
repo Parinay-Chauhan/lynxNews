@@ -1,0 +1,136 @@
+import { asyncHandler } from "../utils/AsyncHandler.js";
+import { ApiError } from "../utils/ApiError.js";
+import { ApiResponse } from "../utils/ApiResponse.js";
+import { Article } from "../models/article.model.js";
+import { Category } from "../models/category.model.js";
+import { uploadOnCloudinary } from "../utils/cloudinary.js";
+import { VALID_STATUSES, CREATE_ALLOWED_STATUSES, normalizeTags, parseBoolean } from "../utils/Helpers.js";
+import mongoose from "mongoose";
+
+
+const createArticle = asyncHandler(async (req, res) => {
+    const {
+        title,
+        summary,
+        content,
+        categoryId,
+        tags,
+        status = "draft",
+        isFeatured,
+    } = req.body;
+
+    const targetCategoryId = categoryId;
+
+    if (!title?.trim() || !summary?.trim() || !content?.trim() || !targetCategoryId) {
+        throw new ApiError(400, "title, summary, content, and category are required");
+    }
+
+    if (!VALID_STATUSES.includes(status)) {
+        throw new ApiError(400, "Invalid status. Allowed: draft, published, archived");
+    }
+
+    if (!CREATE_ALLOWED_STATUSES.includes(status)) {
+        throw new ApiError(400, "New article can only be draft or published");
+    }
+
+    const categoryDoc = await Category.findById(targetCategoryId).select("_id");
+    if (!categoryDoc) {
+        throw new ApiError(404, "Category not found");
+    }
+
+    // Multer diskStorage (req.file.path) ya memoryStorage (req.file.buffer) dono ke hisaab se adjust kar sakte ho
+    const localFilePath = req.file?.path;
+    if (!localFilePath) {
+        throw new ApiError(400, "Cover image is required");
+    }
+
+    const uploadedImage = await uploadOnCloudinary(localFilePath);
+    if (!uploadedImage?.url) {
+        throw new ApiError(500, "Failed to upload cover image");
+    }
+
+    const publishedAt = status === "published" ? new Date() : null;
+
+    const article = await Article.create({
+        title: title.trim(),
+        summary: summary.trim(),
+        content,
+        coverImage: uploadedImage.url,
+        coverImagePublicId: uploadedImage.public_id,
+        category: categoryDoc._id,
+        author: req.user._id,
+        tags: normalizeTags(tags),
+        status,
+        isFeatured: parseBoolean(isFeatured, false),
+        publishedAt,
+    });
+
+    const populatedArticle = await Article.findById(article._id)
+        .populate("category", "name slug")
+        .populate("author", "fullName email");
+
+    return res
+        .status(201)
+        .json(new ApiResponse(201, populatedArticle, "Article created successfully"));
+});
+
+const getAllArticleAdmin = asyncHandler(async (req, res) => {
+    const { status, category, search, page = 1, limit = 15 } = req.query;
+    const filter = {};
+
+    if (status) {
+        if (!VALID_STATUSES.includes(status)) {
+            throw new ApiError(400, "Invalid status. Allowed: draft, published, archived");
+
+        }
+        filter.status = status;
+    }
+
+    if (category) {
+        if (!mongoose.Types.ObjectId.isValid(category)) {
+            throw new ApiError(400, "Invalid category ID");
+        }
+        filter.category = category;
+    }
+
+    if (search?.trim()) {
+        filter.$or = [
+            { title: { $regex: search.trim(), $options: "i"}},
+            {tags: {$in: [search.trim().toLowerCase()]}},
+        ];
+        // filter.title = { $regex: search.trim(), $options: "i" };
+    }
+
+    const pageNum = Math.max(parseInt(page, 10) || 1, 1);
+    const limitNum = Math.min(Math.max(parseInt(limit, 10) || 15, 1), 100);
+    const skip = (pageNum - 1) * limitNum;
+
+    const [articles, total] = await Promise.all([
+        Article.find(filter).populate("category", "name slug")
+            .populate("author", "fullName email")
+            .sort({ updatedAt: -1 })
+            .skip(skip)
+            .limit(limitNum)
+            .lean(),
+        Article.countDocuments(filter),
+    ]);
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                articles,
+                pagination: {
+                    total,
+                    page: pageNum,
+                    limit: limitNum,
+                    totalPages: Math.ceil(total / limitNum),
+                },
+            },
+            "Articles fetched for admin successfully"
+        )
+    )
+
+})
+
+export { createArticle, getAllArticleAdmin };
