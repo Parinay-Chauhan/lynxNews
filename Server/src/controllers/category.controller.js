@@ -44,22 +44,23 @@ const updateCategory = asyncHandler(async (req, res) => {
     const { name, description } = req.body;
 
     if (!name?.trim() && !description?.trim()) {
-        throw new ApiError(400, "At least one field is required to update")
+        throw new ApiError(400, "At least one field is required to update");
     }
 
     const category = await Category.findOne({ slug });
 
     if (!category) {
         throw new ApiError(404, "Category not found");
-    };
+    }
 
     if (name) category.name = name;
     if (description) category.description = description;
 
-    await category.save();
-    res.status(200).json(new ApiResponse(200, category, "Category updated successfully"));
+    await category.save(); // pre save hook slug update karega
 
-})
+    res.status(200).json(new ApiResponse(200, category, "Category updated successfully"));
+});
+
 
 const deleteCategory = asyncHandler(async (req, res) => {
     const { slug } = req.params;
