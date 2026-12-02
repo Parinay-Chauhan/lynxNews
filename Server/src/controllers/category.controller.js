@@ -20,11 +20,11 @@ const createCategory = asyncHandler(async (req, res) => {
 
     res.status(201).json(new ApiResponse(201, category, "Category created successfully"));
 });
+
 const getAllCategories = asyncHandler(async (req, res) => {
-    const categories = (await Category.find()).toSorted({ name: 1 });
+    const categories = await Category.find().sort({ name: 1 });
 
-    res.status(200).json(new ApiResponse(200, categories, "Categories fetched successfully"))
-
+    res.status(200).json(new ApiResponse(200, categories, "Categories fetched successfully"));
 });
 
 const getCategoryBySlug = asyncHandler(async (req, res) => {
