@@ -1,7 +1,7 @@
-import { ApiError } from "../utils/ApiError.js";
-import { asyncHandler } from "../utils/AsyncHandler.js";
 import { Category } from "../models/category.model.js";
+import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
+import { asyncHandler } from "../utils/AsyncHandler.js";
 import { Article } from "../models/article.model.js";
 
 const createCategory = asyncHandler(async (req, res) => {
@@ -11,17 +11,15 @@ const createCategory = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Category name is required");
     }
 
-    const existingCategory = await createCategory.findOne({ name: name.trim() });
+    const existingCategory = await Category.findOne({ name: name.trim() });
     if (existingCategory) {
-        throw new ApiError(400, "Category already exists");
+        throw new ApiError(409, "Category already exists");
     }
 
     const category = await Category.create({ name, description });
 
     res.status(201).json(new ApiResponse(201, category, "Category created successfully"));
-
-
-})
+});
 const getAllCategories = asyncHandler(async (req, res) => {
     const categories = (await Category.find()).toSorted({ name: 1 });
 
