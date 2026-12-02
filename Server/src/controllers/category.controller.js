@@ -71,15 +71,16 @@ const deleteCategory = asyncHandler(async (req, res) => {
         throw new ApiError(404, "Category not found");
     }
 
-    const articleCount = await Article.countDocument({ category: category._id });
+    const articleCount = await Article.countDocuments({ category: category._id });
     if (articleCount > 0) {
-        throw new ApiError(400, `Cannot delete - ${articleCount} articles exist in this category`);
-
+        throw new ApiError(400, `Cannot delete — ${articleCount} articles exist in this category`);
     }
+
     await Category.findByIdAndDelete(category._id);
 
     res.status(200).json(new ApiResponse(200, {}, "Category deleted successfully"));
-})
+});
+
 
 export {
     createCategory,
