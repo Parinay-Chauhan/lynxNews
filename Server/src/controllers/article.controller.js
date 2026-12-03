@@ -95,8 +95,8 @@ const getAllArticleAdmin = asyncHandler(async (req, res) => {
 
     if (search?.trim()) {
         filter.$or = [
-            { title: { $regex: search.trim(), $options: "i"}},
-            {tags: {$in: [search.trim().toLowerCase()]}},
+            { title: { $regex: search.trim(), $options: "i" } },
+            { tags: { $in: [search.trim().toLowerCase()] } },
         ];
         // filter.title = { $regex: search.trim(), $options: "i" };
     }
@@ -133,4 +133,51 @@ const getAllArticleAdmin = asyncHandler(async (req, res) => {
 
 })
 
-export { createArticle, getAllArticleAdmin };
+const getPublishedArticles = asyncHandler(async (req, res) => {
+    const { page = 1, limit = 12, search } = req.query;
+
+    const filter = {
+        status: "published",
+    };
+
+    if (search?.trim()) {
+        const keyword = search.trim();
+        filter.$or = [
+            { title: { $regex: keyword, $options: "i" } },
+            { summary: { $regex: keyword, $options: "i" } },
+        ];
+    }
+
+    const pageNum = Math.max(parseInt(page, 10) || 1, 1);
+    const limitNum = Math.min(Math.max(parseInt(limit, 10) || 12, 1), 50);
+    const skip = (pageNum - 1) * limitNum;
+
+    const [articles, total] = await Promise.all([
+        Article.find(filter).select("title slug summary coverImage category author tags isFeatured publishedAt")
+            .populate("category", "name slug")
+            .populate("author", "fullName")
+            .sort({ publishedAt: -1, createdAt: -1 })
+            .skip(skip)
+            .limit(limitNum)
+            .lean(),
+        Article.countDocuments(filter),
+    ]);
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                articles,
+                pagination: {
+                    total,
+                    page: pageNum,
+                    limit: limitNum,
+                    totalPages: Math.ceil(total / limitNum),
+                },
+            },
+            "Published articles fetched successfully"
+        )
+    );
+});
+
+export { createArticle, getAllArticleAdmin, getPublishedArticles };
