@@ -202,9 +202,74 @@ const getFeaturedArticles = asyncHandler(async (req, res) => {
 
 })
 
+const getArticlesByCategory = asyncHandler(async (req, res) => {
+    const { slugOrId } = req.params;
+    const { page = 1, limit = 12 } = req.query;
+
+    if (!slugOrId) {
+        throw new ApiError(400, " Category slug or Id is required");
+    }
+
+    const trimmedParam = slugOrId.trim();
+    const categoryQuery = [{ slug: trimmedParam.toLowerCase() }];
+
+    if (mongoose.Types.ObjectId.isValid(trimmedParam)) {
+        categoryQuery.push({ _id: trimmedParam });
+
+    }
+
+    const categoryDoc = await Category.findOne({ $or: categoryQuery })
+        .select("_id name slug description")
+        .lean();
+
+    if (!categoryDoc) {
+        throw new ApiError(404, "Category not found");
+    }
+
+    const pageNum = Math.max(parseInt(page, 10) || 1, 1);
+    const limitNum = Math.min(Math.max(parseInt(limit, 10) || 12, 1), 50);
+    const skip = (pageNum - 1) * limitNum;
+
+    const filter = {
+        category: categoryDoc._id,
+        status: "published",
+    };
+
+    const [articles, total] = await Promise.all([
+        Article.find(filter)
+            .select("title slug summary coverImage category author tags isFeatured publishedAt")
+            .populate("category", "name slug")
+            .populate("author", "fullName")
+            .sort({ publishedAt: -1, createdAt: -1 })
+            .skip(skip)
+            .limit(limitNum)
+            .lean(),
+        Article.countDocuments(filter),
+    ]);
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                category: categoryDoc,
+                articles,
+                pagination: {
+                    total,
+                    page: pageNum,
+                    limit: limitNum,
+                    totalPages: Math.ceil(total / limitNum),
+                },
+            },
+            "Articles by category fetched successfully"
+        )
+    );
+
+});
+
 export {
     createArticle,
     getAllArticleAdmin,
     getPublishedArticles,
-    getFeaturedArticles
+    getFeaturedArticles,
+    getArticlesByCategory
 };
