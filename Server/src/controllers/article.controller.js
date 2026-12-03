@@ -180,4 +180,31 @@ const getPublishedArticles = asyncHandler(async (req, res) => {
     );
 });
 
-export { createArticle, getAllArticleAdmin, getPublishedArticles };
+const getFeaturedArticles = asyncHandler(async (req, res) => {
+    const limitNum = Math.min(Math.max(parseInt(req.query.limit, 10) || 5, 1), 20);
+
+    const filter = {
+        status: "published",
+        isFeatured: true,
+    };
+
+    const articles = await Article.find(filter)
+        .select("title slug summary coverImage category author tags isFeatured publishedAt")
+        .populate("category", "name slug")
+        .populate("author", "fullName")
+        .sort({ publishedAt: -1, createdAt: -1 })
+        .limit(limitNum)
+        .lean();
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, articles, "Featured articles fetched successfully"));
+
+})
+
+export {
+    createArticle,
+    getAllArticleAdmin,
+    getPublishedArticles,
+    getFeaturedArticles
+};
