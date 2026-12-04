@@ -266,10 +266,46 @@ const getArticlesByCategory = asyncHandler(async (req, res) => {
 
 });
 
+const getArticleBySlug = asyncHandler(async (req, res) => {
+    const { slug } = req.params;
+
+    if (!slug?.trim()) {
+        throw new ApiError(400, "Article slug is required");
+    }
+
+    const normalizedSlug = slug.trim().toLowerCase();
+
+    const article = await Article.findOneAndUpdate(
+        {
+            slug: normalizedSlug,
+            status: "published",
+        },
+        {
+            $inc: { views: 1 },
+
+        },
+        {
+            new: true,
+        }
+    )
+        .populate("category", "name slug")
+        .populate("author", "fullName")
+        .lean();
+
+    if (!article) {
+        throw new ApiError(404, "Article not found");
+    }
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, article, "Article fetched successfully"))
+});
+
 export {
     createArticle,
     getAllArticleAdmin,
     getPublishedArticles,
     getFeaturedArticles,
-    getArticlesByCategory
+    getArticlesByCategory,
+    getArticleBySlug
 };
