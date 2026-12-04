@@ -393,6 +393,47 @@ const updateArticle = asyncHandler(async (req, res) => {
         .json(new ApiResponse(200, updatedArticle, "Article updated successfully"));
 });
 
+const updateArticleStatus = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const { status } = req.body;
+
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new ApiError(400, "Invalid article ID");
+    }
+
+    if (!status || !VALID_STATUSES.includes(status)) {
+        throw new ApiError(400, "Invalid status. Allowed: draft, published, archived")
+    };
+
+    const article = await Article.findById(id);
+    if (!article) {
+        throw new ApiError(404, "Article not found");
+    }
+
+    article.status = status;
+
+    if (status === "published" && !article.publishedAt) {
+        article.publishedAt = new Date();
+    }
+
+    await article.save();
+
+    const updateArticle = await Article.findById(article._id)
+        .populate("category", "name slug")
+        .populate("author", "fullName email");
+
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(
+                200, updateArticle,
+                `Article status updated to '${status}'`
+            )
+
+        );
+})
+
 export {
     createArticle,
     getAllArticleAdmin,
@@ -400,5 +441,6 @@ export {
     getFeaturedArticles,
     getArticlesByCategory,
     getArticleBySlug,
-    updateArticle
+    updateArticle,
+    updateArticleStatus,
 };
