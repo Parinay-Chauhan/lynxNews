@@ -5,7 +5,7 @@ import { Article } from "../models/article.model.js";
 import { Category } from "../models/category.model.js";
 import { deleteFromCloudinary, uploadOnCloudinary } from "../utils/cloudinary.js";
 import { VALID_STATUSES, CREATE_ALLOWED_STATUSES, normalizeTags, parseBoolean } from "../utils/Helpers.js";
-import mongoose, { mongo } from "mongoose";
+import mongoose from "mongoose";
 
 
 const createArticle = asyncHandler(async (req, res) => {
@@ -19,21 +19,15 @@ const createArticle = asyncHandler(async (req, res) => {
         isFeatured,
     } = req.body;
 
-    const targetCategoryId = categoryId;
-
-    if (!title?.trim() || !summary?.trim() || !content?.trim() || !targetCategoryId) {
+    if (!title?.trim() || !summary?.trim() || !content?.trim() || !categoryId) {
         throw new ApiError(400, "title, summary, content, and category are required");
-    }
-
-    if (!VALID_STATUSES.includes(status)) {
-        throw new ApiError(400, "Invalid status. Allowed: draft, published, archived");
     }
 
     if (!CREATE_ALLOWED_STATUSES.includes(status)) {
         throw new ApiError(400, "New article can only be draft or published");
     }
 
-    const categoryDoc = await Category.findById(targetCategoryId).select("_id");
+    const categoryDoc = await Category.findById(categoryId).select("_id");
     if (!categoryDoc) {
         throw new ApiError(404, "Category not found");
     }
@@ -317,7 +311,6 @@ const updateArticle = asyncHandler(async (req, res) => {
         title,
         summary,
         content,
-        category,
         categoryId,
         tags,
         status,
@@ -336,13 +329,12 @@ const updateArticle = asyncHandler(async (req, res) => {
         article.content = content;
     }
 
-    const targetCategoryId = categoryId;
-    if (targetCategoryId) {
-        if (!mongoose.Types.ObjectId.isValid(targetCategoryId)) {
+    if (categoryId) {
+        if (!mongoose.Types.ObjectId.isValid(categoryId)) {
             throw new ApiError(400, "Invalid category ID");
         }
 
-        const categoryDoc = await Category.findById(targetCategoryId).select("_id");
+        const categoryDoc = await Category.findById(categoryId).select("_id");
         if (!categoryDoc) {
             throw new ApiError(404, "Category not found");
         }
