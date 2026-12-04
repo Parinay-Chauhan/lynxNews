@@ -19,6 +19,7 @@ app.use(cookieParser());
 
 import userRouter from "./routes/user.route.js"
 import categoryRouter from "./routes/category.route.js";
+import articleRouter from "./routes/article.route.js"
 
 import { ErrorHandler } from "./middlewares/Error.middleware.js";
 
@@ -29,6 +30,7 @@ import { ErrorHandler } from "./middlewares/Error.middleware.js";
 
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/categories", categoryRouter);
+app.use("/api/v1/articles", articleRouter);
 
 
 // Global Error Handler Middleware
