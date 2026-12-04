@@ -432,7 +432,7 @@ const updateArticleStatus = asyncHandler(async (req, res) => {
             )
 
         );
-})
+});
 
 const toggleFeatured = asyncHandler(async (req, res) => {
     const { id } = req.params;
@@ -467,7 +467,37 @@ const toggleFeatured = asyncHandler(async (req, res) => {
                 `Article featured status updated to ${article.isFeatured}`
             )
         )
-})
+});
+
+const deleteArticle = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new ApiError(400, "Invalid article ID");
+    }
+
+    const article = await Article.findById(id);
+    if (!article) {
+        throw new ApiError(404, "Article not found");
+
+    }
+
+    if (article.coverImagePublicId) {
+        await deleteFromCloudinary(article.coverImagePublicId);
+    }
+
+    await article.deleteOne();
+
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(
+                200,
+                { _id: article._id },
+                "Article deleted successfully"
+            )
+        );
+});
 
 export {
     createArticle,
@@ -479,4 +509,5 @@ export {
     updateArticle,
     updateArticleStatus,
     toggleFeatured,
+    deleteArticle
 };
