@@ -5,7 +5,7 @@ import { Article } from "../models/article.model.js";
 import { Category } from "../models/category.model.js";
 import { deleteFromCloudinary, uploadOnCloudinary } from "../utils/cloudinary.js";
 import { VALID_STATUSES, CREATE_ALLOWED_STATUSES, normalizeTags, parseBoolean } from "../utils/Helpers.js";
-import mongoose from "mongoose";
+import mongoose, { mongo } from "mongoose";
 
 
 const createArticle = asyncHandler(async (req, res) => {
@@ -434,6 +434,41 @@ const updateArticleStatus = asyncHandler(async (req, res) => {
         );
 })
 
+const toggleFeatured = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new ApiError(400, "Invalid article ID");
+    }
+
+    const article = await Article.findById(id);
+    if (!article) {
+        throw new ApiError(404, "Article not found");
+    }
+
+    if (typeof req.body?.isFeatured !== "undefined") {
+        article.isFeatured = parseBoolean(req.body.isFeatured, !article.isFeatured);
+    } else {
+        article.isFeatured = !article.isFeatured;
+    }
+
+    await article.save();
+
+    const updatedArticle = await Article.findById(article._id)
+        .populate("category", "name slug")
+        .populate("author", "fullName email");
+
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(
+                200,
+                updatedArticle,
+                `Article featured status updated to ${article.isFeatured}`
+            )
+        )
+})
+
 export {
     createArticle,
     getAllArticleAdmin,
@@ -443,4 +478,5 @@ export {
     getArticleBySlug,
     updateArticle,
     updateArticleStatus,
+    toggleFeatured,
 };
