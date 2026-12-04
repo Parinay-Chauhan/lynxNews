@@ -3,7 +3,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { Article } from "../models/article.model.js";
 import { Category } from "../models/category.model.js";
-import { uploadOnCloudinary } from "../utils/cloudinary.js";
+import { deleteFromCloudinary, uploadOnCloudinary } from "../utils/cloudinary.js";
 import { VALID_STATUSES, CREATE_ALLOWED_STATUSES, normalizeTags, parseBoolean } from "../utils/Helpers.js";
 import mongoose from "mongoose";
 
@@ -301,11 +301,104 @@ const getArticleBySlug = asyncHandler(async (req, res) => {
         .json(new ApiResponse(200, article, "Article fetched successfully"))
 });
 
+const updateArticle = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new ApiError(400, "Invalid article ID");
+    }
+
+    const article = await Article.findById(id);
+    if (!article) {
+        throw new ApiError(404, "Article not found");
+    }
+
+    const {
+        title,
+        summary,
+        content,
+        category,
+        categoryId,
+        tags,
+        status,
+        isFeatured
+    } = req.body;
+
+    if (typeof title === "string" && title.trim()) {
+        article.title = title.trim();
+    }
+
+    if (typeof summary === "string" && summary.trim()) {
+        article.summary = summary.trim();
+    }
+
+    if (typeof content === "string" && content.trim()) {
+        article.content = content;
+    }
+
+    const targetCategoryId = categoryId;
+    if (targetCategoryId) {
+        if (!mongoose.Types.ObjectId.isValid(targetCategoryId)) {
+            throw new ApiError(400, "Invalid category ID");
+        }
+
+        const categoryDoc = await Category.findById(targetCategoryId).select("_id");
+        if (!categoryDoc) {
+            throw new ApiError(404, "Category not found");
+        }
+        article.category = categoryDoc._id;
+    }
+
+    if (typeof tags !== "undefined") {
+        article.tags = normalizeTags(tags);
+    }
+
+    if (typeof isFeatured !== "undefined") {
+        article.isFeatured = parseBoolean(isFeatured, article.isFeatured);
+    }
+    if (status) {
+        if (!VALID_STATUSES.includes(status)) {
+            throw new ApiError(400, "Invalid status. Allowed: draft, published, archived");
+        }
+        article.status = status;
+
+        if (status === "published" && !article.publishedAt) {
+            article.publishedAt = new Date();
+        }
+    }
+
+    const localFilePath = req.file?.path;
+    if (localFilePath) {
+        const uploadedImage = await uploadOnCloudinary(localFilePath);
+        if (!uploadedImage?.url) {
+            throw new ApiError(500, "Failed to upload cover image");
+        }
+
+        const oldPublicId = article.coverImagePublicId;
+        article.coverImage = uploadedImage.url;
+        article.coverImagePublicId = uploadedImage.public_id;
+
+        if (oldPublicId) {
+            await deleteFromCloudinary(oldPublicId);
+        }
+    }
+    await article.save();
+
+    const updatedArticle = await Article.findById(article._id)
+        .populate("category", "name slug")
+        .populate("author", "fullName email");
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, updatedArticle, "Article updated successfully"));
+});
+
 export {
     createArticle,
     getAllArticleAdmin,
     getPublishedArticles,
     getFeaturedArticles,
     getArticlesByCategory,
-    getArticleBySlug
+    getArticleBySlug,
+    updateArticle
 };
