@@ -9,30 +9,26 @@ import {
     getPublishedArticles,
     toggleFeatured,
     updateArticle,
-    updateArticleStatus
-} from "../controllers/article.controller";
-import { verifyJWT, isAdmin } from "../middlewares/auth.middleware.js";
+    updateArticleStatus,
+} from "../controllers/article.controller.js";
+import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { isAdmin } from "../middlewares/admin.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
-
-
 
 const router = Router();
 
+// Admin routes — specific routes pehle
+router.route("/admin/all").get(verifyJWT, isAdmin, getAllArticleAdmin);
+router.route("/").post(verifyJWT, isAdmin, upload.single("coverImage"), createArticle);
+router.route("/:id").patch(verifyJWT, isAdmin, upload.single("coverImage"), updateArticle);
+router.route("/:id/status").patch(verifyJWT, isAdmin, updateArticleStatus);
+router.route("/:id/featured").patch(verifyJWT, isAdmin, toggleFeatured);
+router.route("/:id").delete(verifyJWT, isAdmin, deleteArticle);
 
-router.route("/", getPublishedArticles);
-router.route("/featured", getFeaturedArticles);
-router.route("/category/:slugOrOd", getArticlesByCategory);
-
-// Admin routes 
-router.get("/admin/all", verifyJWT, isAdmin, getAllArticleAdmin);
-router.post("/", verifyJWT, isAdmin, upload.single("coverImage"), createArticle);
-router.patch("/:id", verifyJWT, isAdmin, upload.single("coverImage"), updateArticle);
-router.patch("/:id/status", verifyJWT, isAdmin, updateArticleStatus);
-router.patch("/:id/featured", verifyJWT, isAdmin, toggleFeatured);
-router.delete("/:id", verifyJWT, isAdmin, deleteArticle);
-
-// Public single article detail route
-router.get("/:slug", getArticleBySlug);
-
+// Public routes
+router.route("/").get(getPublishedArticles);
+router.route("/featured").get(getFeaturedArticles);
+router.route("/category/:slugOrId").get(getArticlesByCategory);
+router.route("/:slug").get(getArticleBySlug); // hamesha last mein
 
 export default router;
