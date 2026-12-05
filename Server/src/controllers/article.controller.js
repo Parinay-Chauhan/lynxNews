@@ -261,6 +261,7 @@ const getArticlesByCategory = asyncHandler(async (req, res) => {
 });
 
 const getArticleBySlug = asyncHandler(async (req, res) => {
+    // console.log("slug received:", req.params.slug); 
     const { slug } = req.params;
 
     if (!slug?.trim()) {
@@ -278,9 +279,7 @@ const getArticleBySlug = asyncHandler(async (req, res) => {
             $inc: { views: 1 },
 
         },
-        {
-            new: true,
-        }
+        { returnDocument: "after" }
     )
         .populate("category", "name slug")
         .populate("author", "fullName")
