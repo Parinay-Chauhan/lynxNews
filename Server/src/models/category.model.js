@@ -22,7 +22,7 @@ const categorySchema = new Schema(
     { timestamps: true }
 );
 
-categorySchema.pre("save", function (next) {
+categorySchema.pre("save", function () {
     if (this.isModified("name")) {
         this.slug = this.name
             .toLowerCase()
@@ -30,7 +30,6 @@ categorySchema.pre("save", function (next) {
             .replace(/[^a-z0-9]+/g, "-")
             .replace(/^-+|-+$/g, "");
     }
-    next();
 });
 
 export const Category = mongoose.model("Category", categorySchema);

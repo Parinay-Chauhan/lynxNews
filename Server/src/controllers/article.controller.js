@@ -3,7 +3,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { Article } from "../models/article.model.js";
 import { Category } from "../models/category.model.js";
-import { uploadOnCloudinary } from "../utils/cloudinary.js";
+import { deleteFromCloudinary, uploadOnCloudinary } from "../utils/cloudinary.js";
 import { VALID_STATUSES, CREATE_ALLOWED_STATUSES, normalizeTags, parseBoolean } from "../utils/Helpers.js";
 import mongoose from "mongoose";
 
@@ -19,21 +19,15 @@ const createArticle = asyncHandler(async (req, res) => {
         isFeatured,
     } = req.body;
 
-    const targetCategoryId = categoryId;
-
-    if (!title?.trim() || !summary?.trim() || !content?.trim() || !targetCategoryId) {
+    if (!title?.trim() || !summary?.trim() || !content?.trim() || !categoryId) {
         throw new ApiError(400, "title, summary, content, and category are required");
-    }
-
-    if (!VALID_STATUSES.includes(status)) {
-        throw new ApiError(400, "Invalid status. Allowed: draft, published, archived");
     }
 
     if (!CREATE_ALLOWED_STATUSES.includes(status)) {
         throw new ApiError(400, "New article can only be draft or published");
     }
 
-    const categoryDoc = await Category.findById(targetCategoryId).select("_id");
+    const categoryDoc = await Category.findById(categoryId).select("_id");
     if (!categoryDoc) {
         throw new ApiError(404, "Category not found");
     }
@@ -266,10 +260,245 @@ const getArticlesByCategory = asyncHandler(async (req, res) => {
 
 });
 
+const getArticleBySlug = asyncHandler(async (req, res) => {
+    // console.log("slug received:", req.params.slug); 
+    const { slug } = req.params;
+
+    if (!slug?.trim()) {
+        throw new ApiError(400, "Article slug is required");
+    }
+
+    const normalizedSlug = slug.trim().toLowerCase();
+
+    const article = await Article.findOneAndUpdate(
+        {
+            slug: normalizedSlug,
+            status: "published",
+        },
+        {
+            $inc: { views: 1 },
+
+        },
+        { returnDocument: "after" }
+    )
+        .populate("category", "name slug")
+        .populate("author", "fullName")
+        .lean();
+
+    if (!article) {
+        throw new ApiError(404, "Article not found");
+    }
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, article, "Article fetched successfully"))
+});
+
+const updateArticle = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new ApiError(400, "Invalid article ID");
+    }
+
+    const article = await Article.findById(id);
+    if (!article) {
+        throw new ApiError(404, "Article not found");
+    }
+
+    const {
+        title,
+        summary,
+        content,
+        categoryId,
+        tags,
+        status,
+        isFeatured
+    } = req.body;
+
+    if (typeof title === "string" && title.trim()) {
+        article.title = title.trim();
+    }
+
+    if (typeof summary === "string" && summary.trim()) {
+        article.summary = summary.trim();
+    }
+
+    if (typeof content === "string" && content.trim()) {
+        article.content = content;
+    }
+
+    if (categoryId) {
+        if (!mongoose.Types.ObjectId.isValid(categoryId)) {
+            throw new ApiError(400, "Invalid category ID");
+        }
+
+        const categoryDoc = await Category.findById(categoryId).select("_id");
+        if (!categoryDoc) {
+            throw new ApiError(404, "Category not found");
+        }
+        article.category = categoryDoc._id;
+    }
+
+    if (typeof tags !== "undefined") {
+        article.tags = normalizeTags(tags);
+    }
+
+    if (typeof isFeatured !== "undefined") {
+        article.isFeatured = parseBoolean(isFeatured, article.isFeatured);
+    }
+    if (status) {
+        if (!VALID_STATUSES.includes(status)) {
+            throw new ApiError(400, "Invalid status. Allowed: draft, published, archived");
+        }
+        article.status = status;
+
+        if (status === "published" && !article.publishedAt) {
+            article.publishedAt = new Date();
+        }
+    }
+
+    const localFilePath = req.file?.path;
+    if (localFilePath) {
+        const uploadedImage = await uploadOnCloudinary(localFilePath);
+        if (!uploadedImage?.url) {
+            throw new ApiError(500, "Failed to upload cover image");
+        }
+
+        const oldPublicId = article.coverImagePublicId;
+        article.coverImage = uploadedImage.url;
+        article.coverImagePublicId = uploadedImage.public_id;
+
+        if (oldPublicId) {
+            await deleteFromCloudinary(oldPublicId);
+        }
+    }
+    await article.save();
+
+    const updatedArticle = await Article.findById(article._id)
+        .populate("category", "name slug")
+        .populate("author", "fullName email");
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, updatedArticle, "Article updated successfully"));
+});
+
+const updateArticleStatus = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const { status } = req.body;
+
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new ApiError(400, "Invalid article ID");
+    }
+
+    if (!status || !VALID_STATUSES.includes(status)) {
+        throw new ApiError(400, "Invalid status. Allowed: draft, published, archived")
+    };
+
+    const article = await Article.findById(id);
+    if (!article) {
+        throw new ApiError(404, "Article not found");
+    }
+
+    article.status = status;
+
+    if (status === "published" && !article.publishedAt) {
+        article.publishedAt = new Date();
+    }
+
+    await article.save();
+
+    const updateArticle = await Article.findById(article._id)
+        .populate("category", "name slug")
+        .populate("author", "fullName email");
+
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(
+                200, updateArticle,
+                `Article status updated to '${status}'`
+            )
+
+        );
+});
+
+const toggleFeatured = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new ApiError(400, "Invalid article ID");
+    }
+
+    const article = await Article.findById(id);
+    if (!article) {
+        throw new ApiError(404, "Article not found");
+    }
+
+    if (typeof req.body?.isFeatured !== "undefined") {
+        article.isFeatured = parseBoolean(req.body.isFeatured, !article.isFeatured);
+    } else {
+        article.isFeatured = !article.isFeatured;
+    }
+
+    await article.save();
+
+    const updatedArticle = await Article.findById(article._id)
+        .populate("category", "name slug")
+        .populate("author", "fullName email");
+
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(
+                200,
+                updatedArticle,
+                `Article featured status updated to ${article.isFeatured}`
+            )
+        )
+});
+
+const deleteArticle = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new ApiError(400, "Invalid article ID");
+    }
+
+    const article = await Article.findById(id);
+    if (!article) {
+        throw new ApiError(404, "Article not found");
+
+    }
+
+    if (article.coverImagePublicId) {
+        await deleteFromCloudinary(article.coverImagePublicId);
+    }
+
+    await article.deleteOne();
+
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(
+                200,
+                { _id: article._id },
+                "Article deleted successfully"
+            )
+        );
+});
+
 export {
     createArticle,
     getAllArticleAdmin,
     getPublishedArticles,
     getFeaturedArticles,
-    getArticlesByCategory
+    getArticlesByCategory,
+    getArticleBySlug,
+    updateArticle,
+    updateArticleStatus,
+    toggleFeatured,
+    deleteArticle
 };
