@@ -63,7 +63,7 @@ const articleSchema = new Schema(
     { timestamps: true }
 );
 
-articleSchema.pre("save", function (next) {
+articleSchema.pre("save", function () {
     if (this.isModified("title")) {
         this.slug = this.title
             .toLowerCase()
@@ -71,7 +71,6 @@ articleSchema.pre("save", function (next) {
             .replace(/[^a-z0-9]+/g, "-")
             .replace(/^-+|-+$/g, "");
     }
-    next();
 });
 
 export const Article = mongoose.model("Article", articleSchema);
