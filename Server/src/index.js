@@ -1,10 +1,11 @@
-import dotenv from "dotenv";
+// import dotenv from "dotenv";
+import "dotenv/config";
 import connectDB from "./db/index.js";
 import { app } from "./app.js"
 
 
 // Load environment variables from cwd and server directory
-dotenv.config();
+// dotenv.config();
 
 
 connectDB().then(() => {
