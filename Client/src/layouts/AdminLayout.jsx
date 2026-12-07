@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "../features/auth/authSlice.js";
+import lynxLogo from "../assets/lynx-logo.png";
+import lynxIcon from "../assets/lynx-icon.png";
 
 const navItems = [
   { label: "Dashboard", to: "/admin", end: true },
@@ -33,11 +35,13 @@ export default function AdminLayout() {
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:w-64 md:flex-col md:shrink-0 bg-white border-r border-neutral-200">
         <div className="h-16 px-5 border-b border-neutral-200 flex items-center justify-between">
-          <Link to="/admin" className="flex items-center gap-2 font-bold tracking-tight">
-            <span className="bg-neutral-950 text-white px-2 py-0.5 text-sm font-extrabold">
-              NEWS
-            </span>
-            <span className="text-xs uppercase tracking-wider text-neutral-600">
+          <Link to="/admin" className="flex items-center gap-2.5">
+            <img
+              src={lynxLogo}
+              alt="Lynx News"
+              className="h-8 w-auto object-contain"
+            />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 border-l border-neutral-300 pl-2.5">
               Admin
             </span>
           </Link>
@@ -94,6 +98,17 @@ export default function AdminLayout() {
             >
               {mobileMenuOpen ? "Close" : "Menu"}
             </button>
+            <Link
+              to="/admin"
+              aria-label="Lynx News Admin"
+              className="md:hidden shrink-0"
+            >
+              <img
+                src={lynxIcon}
+                alt="Lynx News"
+                className="h-6 w-6 object-contain"
+              />
+            </Link>
             <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
               Editorial Control Room
             </span>

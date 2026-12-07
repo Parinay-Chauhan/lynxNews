@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchCategories } from "../features/categories/categorySlice.js";
 import { logout } from "../features/auth/authSlice.js";
 import { setFilters } from "../features/articles/articleSlice.js";
+import lynxLogo from "../assets/lynx-logo.png";
 
 export default function PublicLayout() {
   const dispatch = useDispatch();
@@ -61,14 +62,14 @@ export default function PublicLayout() {
           <div className="flex items-center gap-6">
             <Link
               to="/"
-              className="flex items-center gap-2 tracking-tight font-bold text-xl text-neutral-950"
+              aria-label="Lynx News Home"
+              className="flex items-center shrink-0"
             >
-              <span className="inline-flex items-center justify-center bg-neutral-950 text-white px-2 py-0.5 text-base font-extrabold">
-                NEWS
-              </span>
-              <span className="hidden sm:inline text-sm font-semibold uppercase tracking-wider text-neutral-600">
-                Desk
-              </span>
+              <img
+                src={lynxLogo}
+                alt="Lynx News"
+                className="h-9 sm:h-10 w-auto object-contain"
+              />
             </Link>
 
             <nav className="hidden md:flex items-center gap-1">
@@ -195,11 +196,15 @@ export default function PublicLayout() {
       <footer className="border-t border-neutral-200 bg-neutral-50 text-neutral-600">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <p className="font-bold text-neutral-900 text-sm tracking-tight">
-              NEWS DESK
-            </p>
-            <p className="text-xs text-neutral-500 mt-1">
-              &copy; {new Date().getFullYear()} News Desk. All rights reserved.
+            <Link to="/" aria-label="Lynx News Home" className="inline-block">
+              <img
+                src={lynxLogo}
+                alt="Lynx News"
+                className="h-8 w-auto object-contain"
+              />
+            </Link>
+            <p className="text-xs text-neutral-500 mt-1.5">
+              &copy; {new Date().getFullYear()} Lynx News. All rights reserved.
             </p>
           </div>
 
