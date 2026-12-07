@@ -1,6 +1,7 @@
 import mongoose, { Schema } from "mongoose";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
+import { ensureSecureCloudinaryUrl } from "../utils/cloudinary.js";
 
 const userSchema = new Schema(
     {
@@ -31,7 +32,8 @@ const userSchema = new Schema(
             select: false,
         },
         avatar: {
-            type: String
+            type: String,
+            set: ensureSecureCloudinaryUrl,
         },
         avatarPublicId: {
             type: String

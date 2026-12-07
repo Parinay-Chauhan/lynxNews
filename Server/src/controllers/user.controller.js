@@ -3,6 +3,12 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/AsyncHandler.js";
 import jwt from "jsonwebtoken";
+import {
+    deleteFromCloudinary,
+    ensureSecureCloudinaryUrl,
+    getSecureCloudinaryUrl,
+    uploadOnCloudinary,
+} from "../utils/cloudinary.js";
 
 /** Returns cookie attributes safe for both local HTTP and cross-origin HTTPS production deploys. */
 const getCookieOptions = () => {
@@ -107,6 +113,9 @@ const loginUser = asyncHandler(async (req, res) => {
     const userObject = user.toObject();
     delete userObject.password;
     delete userObject.refreshToken;
+    if (userObject.avatar) {
+        userObject.avatar = ensureSecureCloudinaryUrl(userObject.avatar);
+    }
 
     const options = getCookieOptions();
 
@@ -250,9 +259,10 @@ const updateUserAvatar = asyncHandler(async (req, res) => {
         await deleteFromCloudinary(req.user.avatarPublicId);
     }
 
-    const avatar = await uploadOnCloudinary(avatarLocalPath)
+    const avatar = await uploadOnCloudinary(avatarLocalPath);
+    const avatarUrl = getSecureCloudinaryUrl(avatar);
 
-    if (!avatar.url) {
+    if (!avatarUrl) {
         throw new ApiError(400, "Error while uploading avatar")
     }
 
@@ -260,7 +270,7 @@ const updateUserAvatar = asyncHandler(async (req, res) => {
         req.user._id,
         {
             $set: {
-                avatar: avatar.url,
+                avatar: avatarUrl,
                 avatarPublicId: avatar.public_id
             }
         },
