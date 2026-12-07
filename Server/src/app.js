@@ -4,8 +4,24 @@ import cookieParser from "cookie-parser";
 
 const app = express();
 
+// Trust the first reverse-proxy hop (Render/Vercel) so HTTPS protocol & secure cookies resolve accurately.
+app.set("trust proxy", 1);
+
+const normalizeOrigin = (value) => value.trim().replace(/\/+$/, "");
+
+const allowedOrigins = (process.env.CORS_ORIGIN || "")
+    .split(",")
+    .map(normalizeOrigin)
+    .filter(Boolean);
+
 app.use(cors({
-    origin: process.env.CORS_ORIGIN,
+    origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        if (allowedOrigins.includes(normalizeOrigin(origin))) {
+            return callback(null, true);
+        }
+        return callback(null, false);
+    },
     credentials: true, // cookies ke liye zaroori hai
 }));
 

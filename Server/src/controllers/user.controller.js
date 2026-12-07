@@ -4,6 +4,17 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/AsyncHandler.js";
 import jwt from "jsonwebtoken";
 
+/** Returns cookie attributes safe for both local HTTP and cross-origin HTTPS production deploys. */
+const getCookieOptions = () => {
+    const isProduction =
+        process.env.NODE_ENV === "production" || Boolean(process.env.RENDER);
+    return {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? "none" : "lax",
+    };
+};
+
 const generateAccessAndRefreshTokens = async (userId) => {
     try {
         const user = await User.findById(userId)
@@ -97,10 +108,7 @@ const loginUser = asyncHandler(async (req, res) => {
     delete userObject.password;
     delete userObject.refreshToken;
 
-    const options = {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-    }
+    const options = getCookieOptions();
 
     return res
         .status(200)
@@ -129,10 +137,7 @@ const logoutUser = asyncHandler(async (req, res) => {
         { returnDocument: "after" }
     )
 
-    const options = {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-    }
+    const options = getCookieOptions();
 
     return res
         .status(200)
@@ -161,10 +166,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
 
     }
 
-    const options = {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-    }
+    const options = getCookieOptions();
 
     const { accessToken, refreshToken: newRefreshToken } = await generateAccessAndRefreshTokens(user._id);
 
