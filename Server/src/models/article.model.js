@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import { ensureSecureCloudinaryUrl } from "../utils/cloudinary.js";
 
 const articleSchema = new Schema(
     {
@@ -24,6 +25,7 @@ const articleSchema = new Schema(
         },
         coverImage: {
             type: String,
+            set: ensureSecureCloudinaryUrl,
         },
         coverImagePublicId: {
             type: String,

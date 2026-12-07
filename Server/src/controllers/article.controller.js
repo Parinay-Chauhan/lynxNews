@@ -3,9 +3,31 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { Article } from "../models/article.model.js";
 import { Category } from "../models/category.model.js";
-import { deleteFromCloudinary, uploadOnCloudinary } from "../utils/cloudinary.js";
+import {
+    deleteFromCloudinary,
+    ensureSecureCloudinaryUrl,
+    getSecureCloudinaryUrl,
+    uploadOnCloudinary,
+} from "../utils/cloudinary.js";
 import { VALID_STATUSES, CREATE_ALLOWED_STATUSES, normalizeTags, parseBoolean } from "../utils/Helpers.js";
 import mongoose from "mongoose";
+
+/** Ensures coverImage URLs in API responses use HTTPS even for legacy DB documents. */
+const withSecureArticleMedia = (articleOrList) => {
+    if (Array.isArray(articleOrList)) {
+        return articleOrList.map((item) => withSecureArticleMedia(item));
+    }
+    if (!articleOrList || typeof articleOrList !== "object") {
+        return articleOrList;
+    }
+    const obj = typeof articleOrList.toObject === "function"
+        ? articleOrList.toObject()
+        : { ...articleOrList };
+    if (obj.coverImage) {
+        obj.coverImage = ensureSecureCloudinaryUrl(obj.coverImage);
+    }
+    return obj;
+};
 
 
 const createArticle = asyncHandler(async (req, res) => {
@@ -39,7 +61,8 @@ const createArticle = asyncHandler(async (req, res) => {
     }
 
     const uploadedImage = await uploadOnCloudinary(localFilePath);
-    if (!uploadedImage?.url) {
+    const coverImageUrl = getSecureCloudinaryUrl(uploadedImage);
+    if (!coverImageUrl) {
         throw new ApiError(500, "Failed to upload cover image");
     }
 
@@ -49,7 +72,7 @@ const createArticle = asyncHandler(async (req, res) => {
         title: title.trim(),
         summary: summary.trim(),
         content,
-        coverImage: uploadedImage.url,
+        coverImage: coverImageUrl,
         coverImagePublicId: uploadedImage.public_id,
         category: categoryDoc._id,
         author: req.user._id,
@@ -113,7 +136,7 @@ const getAllArticleAdmin = asyncHandler(async (req, res) => {
         new ApiResponse(
             200,
             {
-                articles,
+                articles: withSecureArticleMedia(articles),
                 pagination: {
                     total,
                     page: pageNum,
@@ -161,7 +184,7 @@ const getPublishedArticles = asyncHandler(async (req, res) => {
         new ApiResponse(
             200,
             {
-                articles,
+                articles: withSecureArticleMedia(articles),
                 pagination: {
                     total,
                     page: pageNum,
@@ -192,7 +215,7 @@ const getFeaturedArticles = asyncHandler(async (req, res) => {
 
     return res
         .status(200)
-        .json(new ApiResponse(200, articles, "Featured articles fetched successfully"));
+        .json(new ApiResponse(200, withSecureArticleMedia(articles), "Featured articles fetched successfully"));
 
 })
 
@@ -246,7 +269,7 @@ const getArticlesByCategory = asyncHandler(async (req, res) => {
             200,
             {
                 category: categoryDoc,
-                articles,
+                articles: withSecureArticleMedia(articles),
                 pagination: {
                     total,
                     page: pageNum,
@@ -291,7 +314,7 @@ const getArticleBySlug = asyncHandler(async (req, res) => {
 
     return res
         .status(200)
-        .json(new ApiResponse(200, article, "Article fetched successfully"))
+        .json(new ApiResponse(200, withSecureArticleMedia(article), "Article fetched successfully"))
 });
 
 const updateArticle = asyncHandler(async (req, res) => {
@@ -361,12 +384,13 @@ const updateArticle = asyncHandler(async (req, res) => {
     const localFilePath = req.file?.path;
     if (localFilePath) {
         const uploadedImage = await uploadOnCloudinary(localFilePath);
-        if (!uploadedImage?.url) {
+        const coverImageUrl = getSecureCloudinaryUrl(uploadedImage);
+        if (!coverImageUrl) {
             throw new ApiError(500, "Failed to upload cover image");
         }
 
         const oldPublicId = article.coverImagePublicId;
-        article.coverImage = uploadedImage.url;
+        article.coverImage = coverImageUrl;
         article.coverImagePublicId = uploadedImage.public_id;
 
         if (oldPublicId) {

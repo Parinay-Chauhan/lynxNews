@@ -5,7 +5,20 @@ cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
     api_key: process.env.CLOUDINARY_API_KEY,
     api_secret: process.env.CLOUDINARY_API_SECRET,
+    secure: true,
 });
+
+/** Upgrades legacy insecure Cloudinary HTTP URLs to HTTPS to prevent mixed-content warnings. */
+const ensureSecureCloudinaryUrl = (url) => {
+    if (typeof url !== "string") return url;
+    return url.trim().replace(/^http:\/\/res\.cloudinary\.com\//i, "https://res.cloudinary.com/");
+};
+
+/** Extracts the HTTPS delivery URL from a Cloudinary upload response. */
+const getSecureCloudinaryUrl = (uploadResponse) => {
+    if (!uploadResponse) return null;
+    return uploadResponse.secure_url || ensureSecureCloudinaryUrl(uploadResponse.url) || null;
+};
 
 const uploadOnCloudinary = async (localFilePath) => {
     try {
@@ -44,4 +57,9 @@ const deleteFromCloudinary = async (publicId, resourceType = "image") => {
     }
 };
 
-export { uploadOnCloudinary, deleteFromCloudinary };
+export {
+    uploadOnCloudinary,
+    deleteFromCloudinary,
+    ensureSecureCloudinaryUrl,
+    getSecureCloudinaryUrl,
+};
