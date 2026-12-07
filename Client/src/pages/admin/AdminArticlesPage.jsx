@@ -8,6 +8,7 @@ import {
   deleteArticle,
 } from "../../features/articles/articleSlice.js";
 import { fetchCategories } from "../../features/categories/categorySlice.js";
+import { getArticleImage as resolveArticleImage } from "../../utils/helper.js";
 
 const formatDate = (dateString) => {
   if (!dateString) return "";
@@ -21,9 +22,10 @@ const formatDate = (dateString) => {
 };
 
 const getArticleImage = (article) =>
-  article?.coverImage?.url ||
-  article?.coverImage ||
-  "https://placehold.co/160x100/f5f5f5/171717?text=News";
+  resolveArticleImage(
+    article,
+    "https://placehold.co/160x100/f5f5f5/171717?text=News"
+  );
 
 const getCategoryName = (article) => {
   if (typeof article?.category === "object" && article.category?.name) {

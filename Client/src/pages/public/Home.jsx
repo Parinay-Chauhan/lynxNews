@@ -7,6 +7,7 @@ import {
 } from "../../features/articles/articleSlice.js";
 import { fetchCategories } from "../../features/categories/categorySlice.js";
 import axiosInstance from "../../api/axiosInstance.js";
+import { getArticleImage } from "../../utils/helper.js";
 
 const formatDate = (dateString) => {
     if (!dateString) return "";
@@ -18,11 +19,6 @@ const formatDate = (dateString) => {
         year: "numeric",
     });
 };
-
-const getArticleImage = (article) =>
-    article?.coverImage?.url ||
-    article?.coverImage ||
-    "https://placehold.co/800x450/f5f5f5/171717?text=News+Desk";
 
 const getCategoryLabel = (article, fallback = "General") => {
     if (typeof article?.category === "object" && article.category?.name) {
