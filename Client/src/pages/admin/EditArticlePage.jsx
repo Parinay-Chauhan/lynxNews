@@ -7,6 +7,7 @@ import {
 } from "../../features/articles/articleSlice.js";
 import { fetchCategories } from "../../features/categories/categorySlice.js";
 import axiosInstance from "../../api/axiosInstance.js";
+import { getArticleImage } from "../../utils/helper.js";
 
 const parseTagsInput = (tagsText = "") =>
   tagsText
@@ -35,11 +36,6 @@ const formatTagsForInput = (tags) => {
   }
   return String(tags);
 };
-
-const getExistingCoverUrl = (article) =>
-  article?.coverImage?.url ||
-  (typeof article?.coverImage === "string" ? article.coverImage : "") ||
-  "";
 
 const getCategoryId = (article) => {
   if (typeof article?.category === "object" && article.category?._id) {
@@ -244,7 +240,7 @@ export default function EditArticlePage() {
     }
   };
 
-  const existingCoverUrl = getExistingCoverUrl(sourceArticle);
+  const existingCoverUrl = getArticleImage(sourceArticle, "");
   const activePreviewUrl = newImagePreviewUrl || existingCoverUrl;
   const displayError = validationError || error || loadError;
 
