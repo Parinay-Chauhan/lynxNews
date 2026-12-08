@@ -94,12 +94,20 @@ export default function PublicLayout() {
               {isAuthenticated ? (
                 <>
                   {isAdmin && (
-                    <Link
-                      to="/admin"
-                      className="px-3 py-1.5 font-medium border border-neutral-900 text-neutral-900 hover:bg-neutral-100"
-                    >
-                      Admin
-                    </Link>
+                    <>
+                      <Link
+                        to="/admin/articles/create"
+                        className="px-3 py-1.5 font-medium bg-neutral-900 text-white hover:bg-neutral-800 whitespace-nowrap"
+                      >
+                        + Create
+                      </Link>
+                      <Link
+                        to="/admin"
+                        className="px-3 py-1.5 font-medium border border-neutral-900 text-neutral-900 hover:bg-neutral-100"
+                      >
+                        Admin
+                      </Link>
+                    </>
                   )}
                   <button
                     type="button"
