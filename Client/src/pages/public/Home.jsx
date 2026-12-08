@@ -92,6 +92,8 @@ export default function HomePage() {
     } = useSelector((state) => state.articles);
 
     const { categories } = useSelector((state) => state.categories);
+    const { user, role } = useSelector((state) => state.auth);
+    const isAdmin = (role || user?.role) === "admin";
 
     const [categorySections, setCategorySections] = useState([]);
     const [sectionsLoading, setSectionsLoading] = useState(false);
@@ -183,6 +185,33 @@ export default function HomePage() {
 
     return (
         <div className="space-y-12">
+            {isAdmin && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border border-neutral-200 bg-neutral-50 px-4 py-3">
+                    <div>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+                            Editorial Mode
+                        </p>
+                        <p className="text-sm text-neutral-700">
+                            Publish a new story or manage existing coverage.
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Link
+                            to="/admin/articles/create"
+                            className="px-3.5 py-2 text-xs font-semibold uppercase tracking-wider bg-neutral-900 text-white hover:bg-neutral-800 whitespace-nowrap"
+                        >
+                            + Create News
+                        </Link>
+                        <Link
+                            to="/admin"
+                            className="px-3.5 py-2 text-xs font-semibold uppercase tracking-wider border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-100 whitespace-nowrap"
+                        >
+                            Dashboard
+                        </Link>
+                    </div>
+                </div>
+            )}
+
             {articlesError && (
                 <div className="p-4 border border-red-300 bg-red-50 text-sm text-red-800">
                     {articlesError}
