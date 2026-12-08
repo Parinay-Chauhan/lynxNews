@@ -46,11 +46,11 @@ export default function PublicLayout() {
     navigate("/");
   };
 
-  const navLinkClass = ({ isActive }) =>
-    `px-3 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
+  const stripLinkClass = ({ isActive }) =>
+    `text-xs sm:text-sm font-medium px-3 py-1.5 whitespace-nowrap transition-colors ${
       isActive
-        ? "text-white bg-neutral-900"
-        : "text-neutral-700 hover:text-neutral-950 hover:bg-neutral-100"
+        ? "bg-neutral-900 text-white"
+        : "text-neutral-700 hover:text-neutral-950 hover:bg-neutral-200/70"
     }`;
 
   return (
@@ -59,37 +59,17 @@ export default function PublicLayout() {
       <header className="sticky top-0 z-40 bg-white border-b border-neutral-200">
         {/* Brand & Search Row */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
-            <Link
-              to="/"
-              aria-label="Lynx News Home"
-              className="flex items-center shrink-0"
-            >
-              <img
-                src={lynxLogo}
-                alt="Lynx News"
-                className="h-9 sm:h-10 w-auto object-contain"
-              />
-            </Link>
-
-            <nav className="hidden md:flex items-center gap-1">
-              <NavLink to="/" end className={navLinkClass}>
-                Home
-              </NavLink>
-              {categories.slice(0, 5).map((cat) => {
-                const slugOrId = cat.slug || cat._id;
-                return (
-                  <NavLink
-                    key={cat._id || slugOrId}
-                    to={`/category/${encodeURIComponent(slugOrId)}`}
-                    className={navLinkClass}
-                  >
-                    {cat.name}
-                  </NavLink>
-                );
-              })}
-            </nav>
-          </div>
+          <Link
+            to="/"
+            aria-label="Lynx News Home"
+            className="flex items-center shrink-0"
+          >
+            <img
+              src={lynxLogo}
+              alt="Lynx News"
+              className="h-9 sm:h-10 w-auto object-contain"
+            />
+          </Link>
 
           {/* Search + Auth Actions */}
           <div className="flex items-center gap-3">
@@ -149,40 +129,29 @@ export default function PublicLayout() {
           </div>
         </div>
 
-        {/* Mobile & Overflow Category Strip */}
+        {/* Centered Category & Home Navigation Strip */}
         <div className="border-t border-neutral-100 bg-neutral-50/70">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <NavLink
-              to="/"
-              end
-              className={({ isActive }) =>
-                `md:hidden text-xs font-medium px-2.5 py-1 whitespace-nowrap ${
-                  isActive
-                    ? "bg-neutral-900 text-white"
-                    : "text-neutral-700 hover:bg-neutral-200/70"
-                }`
-              }
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 overflow-x-auto no-scrollbar">
+            <nav
+              aria-label="Primary categories"
+              className="w-max min-w-full py-2 flex items-center justify-center gap-1.5 sm:gap-2"
             >
-              Latest
-            </NavLink>
-            {categories.map((cat) => {
-              const slugOrId = cat.slug || cat._id;
-              return (
-                <NavLink
-                  key={cat._id || slugOrId}
-                  to={`/category/${encodeURIComponent(slugOrId)}`}
-                  className={({ isActive }) =>
-                    `text-xs font-medium px-2.5 py-1 whitespace-nowrap transition-colors ${
-                      isActive
-                        ? "bg-neutral-900 text-white"
-                        : "text-neutral-700 hover:bg-neutral-200/70"
-                    }`
-                  }
-                >
-                  {cat.name}
-                </NavLink>
-              );
-            })}
+              <NavLink to="/" end className={stripLinkClass}>
+                Home
+              </NavLink>
+              {categories.map((cat) => {
+                const slugOrId = cat.slug || cat._id;
+                return (
+                  <NavLink
+                    key={cat._id || slugOrId}
+                    to={`/category/${encodeURIComponent(slugOrId)}`}
+                    className={stripLinkClass}
+                  >
+                    {cat.name}
+                  </NavLink>
+                );
+              })}
+            </nav>
           </div>
         </div>
       </header>
