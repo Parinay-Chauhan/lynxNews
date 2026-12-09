@@ -31,6 +31,22 @@ app.use(express.static("public"));
 app.use(cookieParser());
 
 
+//  --------------- health check endpoints ----------------
+const healthCheckHandler = (req, res) => {
+  res.status(200).json({
+    success: true,
+    status: "ok",
+    message: "Lynx News Server is active and healthy",
+    timestamp: new Date().toISOString(),
+    uptime: `${Math.floor(process.uptime())}s`,
+    environment: process.env.NODE_ENV || "development",
+  });
+};
+
+app.get("/", healthCheckHandler);
+app.get("/health", healthCheckHandler);
+app.get("/api/v1/health", healthCheckHandler);
+
 //  ------------------- import routes ----------------------
 
 import userRouter from "./routes/user.route.js"
