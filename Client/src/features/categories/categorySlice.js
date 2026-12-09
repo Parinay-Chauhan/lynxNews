@@ -10,6 +10,13 @@ export const fetchCategories = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(error?.message || "Failed to fetch categories");
     }
+  },
+  {
+    // Deduplicate concurrent/redundant category fetches across layout and page mounts.
+    condition: (_, { getState }) => {
+      const { loading, categories } = getState().categories;
+      return !loading && categories.length === 0;
+    },
   }
 );
 
