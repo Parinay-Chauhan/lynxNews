@@ -40,6 +40,7 @@ function ArticleCard({ article, compact = false }) {
                     src={getArticleImage(article)}
                     alt={article?.title || "Article cover"}
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                 />
             </Link>
@@ -81,6 +82,8 @@ function ArticleCard({ article, compact = false }) {
     );
 }
 
+let cachedCategorySections = [];
+
 export default function HomePage() {
     const dispatch = useDispatch();
 
@@ -95,7 +98,7 @@ export default function HomePage() {
     const { user, role } = useSelector((state) => state.auth);
     const isAdmin = (role || user?.role) === "admin";
 
-    const [categorySections, setCategorySections] = useState([]);
+    const [categorySections, setCategorySections] = useState(cachedCategorySections);
     const [sectionsLoading, setSectionsLoading] = useState(false);
 
     useEffect(() => {
@@ -140,9 +143,11 @@ export default function HomePage() {
                 );
 
                 if (!isCancelled) {
-                    setCategorySections(
-                        results.filter((section) => section.articles.length > 0)
+                    const nonEmptySections = results.filter(
+                        (section) => section.articles.length > 0
                     );
+                    cachedCategorySections = nonEmptySections;
+                    setCategorySections(nonEmptySections);
                 }
             } finally {
                 if (!isCancelled) {
@@ -245,6 +250,8 @@ export default function HomePage() {
                                 <img
                                     src={getArticleImage(leadArticle)}
                                     alt={leadArticle.title || "Lead story"}
+                                    fetchPriority="high"
+                                    decoding="async"
                                     className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-300"
                                 />
                             </Link>
