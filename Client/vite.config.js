@@ -5,4 +5,29 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (
+            id.includes("react-router") ||
+            id.includes("react-dom") ||
+            id.includes("/react/") ||
+            id.includes("\\react\\")
+          ) {
+            return "react-vendor";
+          }
+          if (
+            id.includes("@reduxjs") ||
+            id.includes("react-redux") ||
+            id.includes("axios")
+          ) {
+            return "state-vendor";
+          }
+          return undefined;
+        },
+      },
+    },
+  },
 })
