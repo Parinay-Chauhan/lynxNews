@@ -18,6 +18,8 @@ axiosInstance.interceptors.request.use(
         }
         if (config.data instanceof FormData) {
             delete config.headers["Content-Type"];
+            // Give multipart image uploads (Render + Cloudinary) enough headroom.
+            config.timeout = Math.max(config.timeout || 0, 60000);
         }
         return config;
     },
