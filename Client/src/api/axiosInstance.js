@@ -19,7 +19,7 @@ axiosInstance.interceptors.request.use(
         if (config.data instanceof FormData) {
             delete config.headers["Content-Type"];
             // Give multipart image uploads (Render + Cloudinary) enough headroom.
-            config.timeout = Math.max(config.timeout || 0, 60000);
+            config.timeout = Math.max(config.timeout || 0, 90000);
         }
         return config;
     },
@@ -54,10 +54,15 @@ axiosInstance.interceptors.response.use(
             }
         }
 
-        const backendMessage =
-            error.response?.data?.message ||
-            error.message ||
-            "Something went wrong";
+        const isTimeout =
+            error.code === "ECONNABORTED" ||
+            error.message?.toLowerCase().includes("timeout");
+
+        const backendMessage = isTimeout
+            ? "Upload is taking too long. Please check your internet connection or try a smaller image."
+            : error.response?.data?.message ||
+              error.message ||
+              "Something went wrong";
 
         return Promise.reject({
             status,

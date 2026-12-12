@@ -7,7 +7,7 @@ import {
 } from "../../features/articles/articleSlice.js";
 import { fetchCategories } from "../../features/categories/categorySlice.js";
 import axiosInstance from "../../api/axiosInstance.js";
-import { getArticleImage } from "../../utils/helper.js";
+import { getArticleImage, compressImageFile } from "../../utils/helper.js";
 
 const parseTagsInput = (tagsText = "") =>
   tagsText
@@ -231,7 +231,7 @@ export default function EditArticlePage() {
     };
 
     if (coverImageFile) {
-      articleData.coverImage = coverImageFile;
+      articleData.coverImage = await compressImageFile(coverImageFile);
     }
 
     const resultAction = await dispatch(updateArticle({ id, articleData }));

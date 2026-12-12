@@ -6,6 +6,7 @@ import {
   clearArticleError,
 } from "../../features/articles/articleSlice.js";
 import { fetchCategories } from "../../features/categories/categorySlice.js";
+import { compressImageFile } from "../../utils/helper.js";
 
 const parseTagsInput = (tagsText = "") =>
   tagsText
@@ -112,6 +113,10 @@ export default function CreateArticlePage() {
       return;
     }
 
+    const compressedCover = coverImageFile
+      ? await compressImageFile(coverImageFile)
+      : undefined;
+
     const payload = {
       title,
       summary,
@@ -120,7 +125,7 @@ export default function CreateArticlePage() {
       status: formData.status,
       isFeatured: Boolean(formData.isFeatured),
       tags: parseTagsInput(formData.tagsText),
-      coverImage: coverImageFile || undefined,
+      coverImage: compressedCover,
     };
 
     const resultAction = await dispatch(createArticle(payload));
