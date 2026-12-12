@@ -1,9 +1,18 @@
+import fs from "fs";
+import path from "path";
 import multer from "multer";
+
+const tempDir = path.resolve("public", "temp");
 
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
-        // file kaha temporarily save hogi
-        cb(null, "./public/temp");
+        // Ensure temp directory exists on ephemeral cloud hosts (e.g., Render) where empty dirs are not in Git.
+        try {
+            fs.mkdirSync(tempDir, { recursive: true });
+            cb(null, tempDir);
+        } catch (error) {
+            cb(error);
+        }
     },
 
     filename: function (req, file, cb) {
