@@ -61,13 +61,12 @@ const createArticle = asyncHandler(async (req, res) => {
         throw new ApiError(404, "Category not found");
     }
 
-    // Multer diskStorage (req.file.path) ya memoryStorage (req.file.buffer) dono ke hisaab se adjust kar sakte ho
-    const localFilePath = req.file?.path;
-    if (!localFilePath) {
+    const coverFile = req.file?.buffer || req.file?.path;
+    if (!coverFile) {
         throw new ApiError(400, "Cover image is required");
     }
 
-    const uploadedImage = await uploadOnCloudinary(localFilePath);
+    const uploadedImage = await uploadOnCloudinary(coverFile);
     const coverImageUrl = getSecureCloudinaryUrl(uploadedImage);
     if (!coverImageUrl) {
         throw new ApiError(500, "Failed to upload cover image");
@@ -391,9 +390,9 @@ const updateArticle = asyncHandler(async (req, res) => {
         }
     }
 
-    const localFilePath = req.file?.path;
-    if (localFilePath) {
-        const uploadedImage = await uploadOnCloudinary(localFilePath);
+    const coverFile = req.file?.buffer || req.file?.path;
+    if (coverFile) {
+        const uploadedImage = await uploadOnCloudinary(coverFile);
         const coverImageUrl = getSecureCloudinaryUrl(uploadedImage);
         if (!coverImageUrl) {
             throw new ApiError(500, "Failed to upload cover image");
