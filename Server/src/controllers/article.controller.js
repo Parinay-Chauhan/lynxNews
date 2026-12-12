@@ -36,20 +36,27 @@ const createArticle = asyncHandler(async (req, res) => {
         summary,
         content,
         categoryId,
+        category,
         tags,
         status = "draft",
         isFeatured,
     } = req.body;
 
-    if (!title?.trim() || !summary?.trim() || !content?.trim() || !categoryId) {
+    const resolvedCategoryId = categoryId || category;
+
+    if (!title?.trim() || !summary?.trim() || !content?.trim() || !resolvedCategoryId) {
         throw new ApiError(400, "title, summary, content, and category are required");
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(resolvedCategoryId)) {
+        throw new ApiError(400, "Invalid category ID");
     }
 
     if (!CREATE_ALLOWED_STATUSES.includes(status)) {
         throw new ApiError(400, "New article can only be draft or published");
     }
 
-    const categoryDoc = await Category.findById(categoryId).select("_id");
+    const categoryDoc = await Category.findById(resolvedCategoryId).select("_id");
     if (!categoryDoc) {
         throw new ApiError(404, "Category not found");
     }
@@ -334,10 +341,13 @@ const updateArticle = asyncHandler(async (req, res) => {
         summary,
         content,
         categoryId,
+        category,
         tags,
         status,
         isFeatured
     } = req.body;
+
+    const resolvedCategoryId = categoryId || category;
 
     if (typeof title === "string" && title.trim()) {
         article.title = title.trim();
@@ -351,12 +361,12 @@ const updateArticle = asyncHandler(async (req, res) => {
         article.content = content;
     }
 
-    if (categoryId) {
-        if (!mongoose.Types.ObjectId.isValid(categoryId)) {
+    if (resolvedCategoryId) {
+        if (!mongoose.Types.ObjectId.isValid(resolvedCategoryId)) {
             throw new ApiError(400, "Invalid category ID");
         }
 
-        const categoryDoc = await Category.findById(categoryId).select("_id");
+        const categoryDoc = await Category.findById(resolvedCategoryId).select("_id");
         if (!categoryDoc) {
             throw new ApiError(404, "Category not found");
         }
