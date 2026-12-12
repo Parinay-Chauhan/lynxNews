@@ -20,22 +20,45 @@ const getSecureCloudinaryUrl = (uploadResponse) => {
     return uploadResponse.secure_url || ensureSecureCloudinaryUrl(uploadResponse.url) || null;
 };
 
-const uploadOnCloudinary = async (localFilePath) => {
-    try {
-        if (!localFilePath) return null;
+const CLOUDINARY_UPLOAD_OPTIONS = {
+    resource_type: "auto",
+    timeout: 45000,
+};
 
-        const response = await cloudinary.uploader.upload(localFilePath, {
-            resource_type: "auto",
+const uploadBufferToCloudinary = (buffer) =>
+    new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+            CLOUDINARY_UPLOAD_OPTIONS,
+            (error, result) => {
+                if (error) return reject(error);
+                return resolve(result);
+            }
+        );
+        stream.end(buffer);
+    });
+
+const uploadOnCloudinary = async (fileOrPath) => {
+    try {
+        if (!fileOrPath) return null;
+
+        if (Buffer.isBuffer(fileOrPath)) {
+            return await uploadBufferToCloudinary(fileOrPath);
+        }
+
+        const response = await cloudinary.uploader.upload(fileOrPath, {
+            ...CLOUDINARY_UPLOAD_OPTIONS,
             use_filename: true,
         });
 
-        fs.unlinkSync(localFilePath);
+        if (fs.existsSync(fileOrPath)) {
+            fs.unlinkSync(fileOrPath);
+        }
         return response;
 
     } catch (error) {
         console.error("Cloudinary upload error:", error?.message);
-        if (fs.existsSync(localFilePath)) {
-            fs.unlinkSync(localFilePath);
+        if (typeof fileOrPath === "string" && fs.existsSync(fileOrPath)) {
+            fs.unlinkSync(fileOrPath);
         }
         return null;
     }

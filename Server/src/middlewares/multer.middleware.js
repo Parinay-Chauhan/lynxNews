@@ -1,28 +1,7 @@
-import fs from "fs";
-import path from "path";
 import multer from "multer";
 
-const tempDir = path.resolve("public", "temp");
-
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        // Ensure temp directory exists on ephemeral cloud hosts (e.g., Render) where empty dirs are not in Git.
-        try {
-            fs.mkdirSync(tempDir, { recursive: true });
-            cb(null, tempDir);
-        } catch (error) {
-            cb(error);
-        }
-    },
-
-    filename: function (req, file, cb) {
-        // file ka naam kya hoga
-        // Sanitize filename: replace spaces with underscores
-        // cb(null, Date.now() + "-" + file.originalname);
-        const sanitizedFileName = file.originalname.replace(/\s+/g, "_");
-        cb(null, `${Date.now()}-${sanitizedFileName}`);
-    },
-});
+// Stream uploads in memory to avoid slow disk I/O and missing temp dirs on ephemeral hosts.
+const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
     const allowedMimeTypes = [

@@ -248,9 +248,9 @@ const updateAccountDetails = asyncHandler(async (req, res) => {
 
 const updateUserAvatar = asyncHandler(async (req, res) => {
 
-    const avatarLocalPath = req.file?.path
+    const avatarFile = req.file?.buffer || req.file?.path;
 
-    if (!avatarLocalPath) {
+    if (!avatarFile) {
         throw new ApiError(400, "Avatar file is missing")
     }
 
@@ -259,7 +259,7 @@ const updateUserAvatar = asyncHandler(async (req, res) => {
         await deleteFromCloudinary(req.user.avatarPublicId);
     }
 
-    const avatar = await uploadOnCloudinary(avatarLocalPath);
+    const avatar = await uploadOnCloudinary(avatarFile);
     const avatarUrl = getSecureCloudinaryUrl(avatar);
 
     if (!avatarUrl) {
